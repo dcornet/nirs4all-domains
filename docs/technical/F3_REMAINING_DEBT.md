@@ -30,3 +30,20 @@
   introduced. Source permissions and historical evidence remain applicable.
 - No new train-fitted browser protocol, scientific diagnostic, model, uncertainty
   interpretation, calibrated risk or physical-independence assertion is added.
+
+## Follow-up — adopt IO assembled schema 3 for saved DatasetSpec replay
+
+**Status: deferred browser transport migration.** The current
+[one-shot importer](../../demo/src/engine/import-draft.ts) accepts its
+assembled-v2 profile. The v3 fixture was explicitly refused with
+`IO_ASSEMBLED_SCHEMA_V2_REQUIRED`. Preflight's diagnostics consume assembled
+schema 3. This version belongs to the assembled wire, which is independently
+versioned from the saved DatasetSpec and packed public dataset documents.
+
+Adopt a published IO browser entry and its own typed decoder. Reopen the same
+saved DatasetSpec and input files in Domains and Preflight after relocation.
+Compare sample and origin identities, declared partitions, target masks,
+axis units, typed values and observed zeros. Keep explicit unresolved-target
+review and preserve the original declaration with the diagnostic copy. Retest
+one-shot import and deliberate unknown-version refusals before updating the
+supported profile. [Original one-shot import audit](../browser/ONE_SHOT_IMPORT_REUSE_AUDIT.md)
