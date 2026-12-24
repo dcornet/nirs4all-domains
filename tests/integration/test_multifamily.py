@@ -1,5 +1,6 @@
 """Alpha.10 gates: upstream native/optional FastAOM fitting, identity transport."""
 import copy
+from importlib.metadata import PackageNotFoundError, version
 import json
 import math
 import os
@@ -10,6 +11,7 @@ from nirs4all_domains.dependence import development_rows
 from nirs4all_domains.multifamily import freeze_evaluation, compare_design, inner_fit, paired_contrast, validate_spec
 from nirs4all_domains.original_keys import cartilage_keys, dependency_closure, keyed_equivalence, full_population_cost
 from nirs4all_domains.predictive import group_folds
+from nirs4all_domains.providers import QUALIFIED_NIRS4ALL
 from nirs4all_domains.storage import fingerprint
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -212,6 +214,24 @@ class NativeMultifamilyTests(unittest.TestCase):
                 validate_spec(spec)
 
 
+def sdk_version():
+    try:
+        return version("nirs4all")
+    except PackageNotFoundError:
+        return None
+
+
+class FastAOMRefusalTests(unittest.TestCase):
+    setUp = NativeMultifamilyTests.setUp
+
+    @unittest.skipIf(sdk_version() in (None, QUALIFIED_NIRS4ALL), "needs a nirs4all release without the FastAOM engine")
+    def test_other_nirs4all_release_is_refused(self):
+        spec = copy.deepcopy(CONFIG["models"][2])
+        with self.assertRaisesRegex(ValueError, "QUALIFIED_NIRS4ALL_VERSION_REQUIRED"):
+            inner_fit(self.rows, group_folds(self.rows, 3, 17, "inner"), spec, self.library)
+
+
+@unittest.skipUnless(sdk_version() == QUALIFIED_NIRS4ALL, "the FastAOM engine left nirs4all in 1.11")
 class FastAOMTests(unittest.TestCase):
     setUp = NativeMultifamilyTests.setUp
     def test_upstream_adaptive_grouped_inner_fit_and_validation_label_adversary(self):

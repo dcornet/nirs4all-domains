@@ -1,12 +1,17 @@
 # Integration, dependencies and obstacles
 
-The current 0.2.0 Python release candidate qualifies Methods 1.5.1 / ABI 2.24,
-DAG-ML 0.5.0, SDK 1.6.0 and Datasets 0.3.22. New fits require those exact
-provider versions; the predictive extra accepts `nirs4all-methods>=1.5.1,<1.6`
-and `dag-ml>=0.5,<0.6`, with sklearn 1.7.2. Datasets remains an optional
-`>=0.3,<0.4` extra; the metadata-only inventory separately admits only its
-qualified 0.3.11 and 0.3.22 profiles. The concurrent F4.3 browser retains its own Methods1.5.1 admission matrix
-and explicitly unresolved strict numerical parity outcomes. See [current qualification](RELEASE_METHODS_1_5.md) for
+The Python bridge moves to Methods 1.11.0 / ABI 2.32, DAG-ML 0.13.0, Core 0.11.0
+and Datasets 0.5.0. New fits require these exact versions of Methods, DAG-ML and
+Core. The predictive extra accepts `nirs4all-methods>=1.11,<1.12`,
+`dag-ml>=0.13,<0.14` and `nirs4all-core>=0.11,<0.12`, with sklearn 1.7.2. The
+fits with DAG-ML selection now go through Core, because DAG-ML 0.13 has no Methods
+code. The FastAOM engine left nirs4all in 1.11, so new FastAOM fits are refused.
+Datasets remains an optional `>=0.5,<0.6` extra; the metadata-only inventory admits
+only 0.3.11, 0.3.22 and 0.5.0. This was checked with local builds before the
+publication. The gates that need the `n4domains` program, the HDBSCAN reference
+gate and `ci/python-constraints.txt` wait for the published packages.
+The published 0.2.0 bridge keeps Methods 1.5.1. The concurrent F4.3 browser retains its own Methods1.5.1 admission matrix
+and explicitly unresolved strict numerical parity outcomes. See the [0.2.0 qualification](RELEASE_METHODS_1_5.md) for
 executed candidate evidence and publication limits.
 
 ## Historical integration notes

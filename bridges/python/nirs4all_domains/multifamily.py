@@ -82,8 +82,8 @@ class NativePipeline:
 
 
 def _native_inner(rows, folds, spec, library):
-    from dag_ml import _dag_ml as native
     from n4m.roles import NativeEstimator
+    from nirs4all_core import methods as native
     dsl, envelope, inputs = _request(rows, folds, spec)
     started = time.perf_counter()
     raw, artifacts = native.run_cv_refit_methods_in_process(json.dumps(dsl), json.dumps(envelope),
@@ -122,9 +122,9 @@ def _fast_inner(rows, folds, spec):
     import dag_ml
     from dag_ml import _dag_ml as native
     import numpy as np
-    from nirs4all.operators.models import FastAOMPLSRidge, FastAOMConfig
     if version("nirs4all") != QUALIFIED_NIRS4ALL:
         raise ValueError("QUALIFIED_NIRS4ALL_VERSION_REQUIRED")
+    from nirs4all.operators.models import FastAOMPLSRidge, FastAOMConfig
     dsl, envelope, _ = _request(rows, folds, spec)
     node, = [n for n in dag_ml.compile_pipeline_dsl_artifact(dsl).graph.to_dict()["nodes"] if n["kind"] == "model"]
     controller = "controller:domains.fast_aom"

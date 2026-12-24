@@ -26,7 +26,8 @@ than borrowed from another PCA. See the [protocol](docs/browser/F4_2_SCIENTIFIC_
 [user guide](docs/browser/F4_2_USER_GUIDE.md), [fit/transform contract](docs/browser/F4_2_FIT_TRANSFORM_CONTRACT.md)
 and [qualification record](docs/browser/F4_2_VALIDATION.md).
 
-The separate Python 0.2.0 release candidate selects Methods 1.5.1 / ABI 2.24,
+The next Python bridge uses Methods 1.11, DAG-ML 0.13, Core 0.11 and Datasets 0.5
+(see [integration](docs/INTEGRATION.md)). The Python 0.2.0 release selects Methods 1.5.1 / ABI 2.24,
 DAG-ML 0.5.0, SDK 1.6.0 and Datasets 0.3.22. Its prior installed-provider
 qualification and current integration limits are recorded in the
 [release qualification](docs/RELEASE_METHODS_1_5.md). Browser F4.3 keeps its own

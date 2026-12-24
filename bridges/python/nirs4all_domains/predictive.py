@@ -66,8 +66,8 @@ def group_folds(rows, n_folds, seed, scope, allocation="hash"):
 def _inner_fit(rows, library, seed, inner_folds, max_components, scope, residual_factor=None,
                training_intervention=None, family="pls"):
     import dag_ml
-    from dag_ml import _dag_ml as native
     from n4m.roles import NativeEstimator
+    from nirs4all_core import methods as native
     if family not in ("pls", "ridge") or family != "pls" and (residual_factor is not None or training_intervention is not None):
         raise ValueError("UNQUALIFIED_ESTIMATOR_OR_TARGET_TRANSFORM_COMBINATION")
     ids = [r["physical_sample_id"] for r in rows]
