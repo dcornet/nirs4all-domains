@@ -10,9 +10,6 @@ from importlib.metadata import version
 from pathlib import Path
 
 QUALIFIED_NATIVE = {"dag-ml": "0.13.0", "nirs4all-core": "0.11.0", "nirs4all-methods": "1.11.0"}
-# The FastAOM engine left nirs4all in 1.11. No nirs4all release has it together
-# with the providers above, so a new FastAOM fit is refused.
-QUALIFIED_NIRS4ALL = "1.6.0"
 
 
 def native_qualified():

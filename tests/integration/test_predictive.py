@@ -37,6 +37,8 @@ class PredictiveTests(unittest.TestCase):
 
     def test_independent_target_has_no_stable_improvement(self):
         result=self.run_probe(task(False))
+        self.assertEqual([fold["n_components"] for fold in result["lineage"]],[1,1,3,2])
+        self.assertAlmostEqual(result["pls"]["rmse"],1.0735458695785458,delta=1e-10)
         self.assertLess(result["pls"]["r2"],0.)
         self.assertGreater(result["pls"]["rmse"],result["null"]["rmse"])
 

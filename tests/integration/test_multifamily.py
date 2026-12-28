@@ -1,6 +1,5 @@
-"""Alpha.10 gates: upstream native/optional FastAOM fitting, identity transport."""
+"""Alpha.10 gates: native fitting and FastAOM refusal, identity transport."""
 import copy
-from importlib.metadata import PackageNotFoundError, version
 import json
 import math
 import os
@@ -11,7 +10,6 @@ from nirs4all_domains.dependence import development_rows
 from nirs4all_domains.multifamily import freeze_evaluation, compare_design, inner_fit, paired_contrast, validate_spec
 from nirs4all_domains.original_keys import cartilage_keys, dependency_closure, keyed_equivalence, full_population_cost
 from nirs4all_domains.predictive import group_folds
-from nirs4all_domains.providers import QUALIFIED_NIRS4ALL
 from nirs4all_domains.storage import fingerprint
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -175,6 +173,8 @@ class NativeMultifamilyTests(unittest.TestCase):
         frozen = freeze_evaluation(self.task, {"reference": self.folds}, [spec], "parent")
         first = compare_design(self.task, frozen, "reference", spec, self.library)
         self.assertEqual(first["status"], "computed", first)
+        self.assertEqual([fold["selected"]["alpha"] for fold in first["value"]["lineage"]], [10000.] * 4)
+        self.assertAlmostEqual(first["value"]["scores"]["value"]["rmse"]["value"], 7.814760090975114, delta=1e-10)
         changed = copy.deepcopy(self.task)
         for row in changed["observations"]:
             if row["partition"] == "test": row["x"] = [1e12]*32; row["y"] = 1e15; row["metadata"] = {}
@@ -194,6 +194,7 @@ class NativeMultifamilyTests(unittest.TestCase):
         result = compare_design(self.task, frozen, "reference", spec, self.library)
         self.assertEqual(result["status"], "failed")
         self.assertIsNone(result["value"])
+        self.assertIn("INCOMPLETE_NATIVE_GRID", result["reason"])
         self.assertEqual(spec["grid"]["n_components"], [1, 100])
         import jsonschema
         schema = json.loads((ROOT/"schemas/multifamily-result.v1.schema.json").read_text())
@@ -213,68 +214,11 @@ class NativeMultifamilyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "INTERNAL_SELECTION"):
                 validate_spec(spec)
 
-
-def sdk_version():
-    try:
-        return version("nirs4all")
-    except PackageNotFoundError:
-        return None
-
-
-class FastAOMRefusalTests(unittest.TestCase):
-    setUp = NativeMultifamilyTests.setUp
-
-    @unittest.skipIf(sdk_version() in (None, QUALIFIED_NIRS4ALL), "needs a nirs4all release without the FastAOM engine")
-    def test_other_nirs4all_release_is_refused(self):
-        spec = copy.deepcopy(CONFIG["models"][2])
-        with self.assertRaisesRegex(ValueError, "QUALIFIED_NIRS4ALL_VERSION_REQUIRED"):
-            inner_fit(self.rows, group_folds(self.rows, 3, 17, "inner"), spec, self.library)
-
-
-@unittest.skipUnless(sdk_version() == QUALIFIED_NIRS4ALL, "the FastAOM engine left nirs4all in 1.11")
-class FastAOMTests(unittest.TestCase):
-    setUp = NativeMultifamilyTests.setUp
-    def test_upstream_adaptive_grouped_inner_fit_and_validation_label_adversary(self):
-        import numpy as np
-        spec = copy.deepcopy(CONFIG["models"][2]); spec["grid"] = {"n_components": [1]}
+    def test_both_fastaom_families_require_the_historical_provider(self):
         folds = group_folds(self.rows, 3, 17, "inner")
-        model, first = inner_fit(self.rows, folds, spec, self.library)
-        changed = copy.deepcopy(self.rows)
-        ids = set(folds["folds"][0]["validation_sample_ids"])
-        for row in changed:
-            if row["physical_sample_id"] in ids: row["y"] += 1e3
-        _, second = inner_fit(changed, folds, spec, self.library)
-        select = lambda trace: [e["artifact_sha256"] for e in trace["events"] if e["phase"] == "FIT_CV" and e["fold_id"] == folds["folds"][0]["fold_id"]]
-        self.assertEqual(select(first), select(second))
-        changed_x = copy.deepcopy(self.rows)
-        for row in changed_x:
-            if row["physical_sample_id"] in ids: row["x"] = [v*1e6 for v in row["x"]]
-        _, third = inner_fit(changed_x, folds, spec, self.library)
-        self.assertEqual(select(first), select(third))
-        self.assertTrue(all(e["native_fit_lineage_verified"] for e in first["events"]))
-        self.assertTrue(all(e["diagnostics"]["n_finalists"] <= 8 for e in first["events"]))
-        x = [r["x"] for r in self.rows[:2]]
-        a = model.predict(x[:1]); b = model.predict([x[0], [v*1e9 for v in x[1]]])[:1]
-        self.assertTrue(np.allclose(a, b, atol=1e-9, rtol=1e-9))
-        repeat, _ = inner_fit(self.rows, folds, spec, self.library)
-        self.assertTrue(np.allclose(a, repeat.predict(x[:1]), atol=1e-9, rtol=1e-9))
-
-    def test_retained_test_has_no_effect_on_adaptive_selection_or_predictions(self):
-        spec = copy.deepcopy(CONFIG["models"][2]); spec["grid"] = {"n_components": [1]}
-        frozen = freeze_evaluation(self.task, {"reference": self.folds}, [spec], "parent")
-        first = compare_design(self.task, frozen, "reference", spec, self.library)
-        changed = copy.deepcopy(self.task)
-        for row in changed["observations"]:
-            if row["partition"] == "test": row["x"] = None; row["y"] = "forbidden"; row["metadata"] = {}
-        second = compare_design(changed, frozen, "reference", spec, self.library)
-        self.assertEqual(first["status"], "computed", first)
-        self.assertEqual(first["value"]["oof"], second["value"]["oof"])
-
-    def test_upstream_sparse_mkr_group_safe_fit_and_replay(self):
-        spec = CONFIG["models"][3]
-        fitted, trace = inner_fit(self.rows, group_folds(self.rows, 3, 17, "inner"), spec, self.library)
-        self.assertEqual(len(trace["events"]), 4)
-        self.assertTrue(all(math.isfinite(float(x)) for x in fitted.predict([r["x"] for r in self.rows[:3]])))
+        for spec in CONFIG["models"][2:]:
+            with self.subTest(model=spec["id"]), self.assertRaisesRegex(ValueError, "QUALIFIED_NIRS4ALL_VERSION_REQUIRED"):
+                inner_fit(self.rows, folds, spec, self.library)
 
 
 if __name__ == "__main__": unittest.main()

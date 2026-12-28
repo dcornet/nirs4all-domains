@@ -178,6 +178,10 @@ class DescriptorTests(unittest.TestCase):
         self.assertIsNone(describe(report)['selected_structure']['value']['clusters'][0]['persistence']['reason'])
         report = profile(); report['provider'].update(version='1.5.1+abi.2.24.0', abi='2.20.0')
         self.assertEqual(describe(report)['selected_structure']['value']['clusters'][0]['persistence']['reason'], 'PROVIDER_PERSISTENCE_SEMANTICS_NOT_QUALIFIED')
+        report = profile(); report['provider'].update(version='1.11.0+abi.2.32.0', abi='2.32.0')
+        self.assertEqual(describe(report)['selected_structure']['value']['clusters'][0]['persistence']['value'], .2)
+        report['provider']['abi'] = '2.24.0'
+        self.assertEqual(describe(report)['selected_structure']['value']['clusters'][0]['persistence']['reason'], 'PROVIDER_PERSISTENCE_SEMANTICS_NOT_QUALIFIED')
 
     def test_unavailable_summary_preserves_native_rows(self):
         with patch('nirs4all_domains.multiscale.native_summary', side_effect=ImportError()):

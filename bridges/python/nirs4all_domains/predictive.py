@@ -63,64 +63,81 @@ def group_folds(rows, n_folds, seed, scope, allocation="hash"):
     return result
 
 
+def _fit_methods(rows, folds, library, seed, method, grid, preprocessing="raw"):
+    """Run the full grid on the declared folds and replay only the selected refit."""
+    import nirs4all
+    from n4m.roles import NativeEstimator
+
+    ids = [r["physical_sample_id"] for r in rows]
+    data = nirs4all.command("dataset", record={"matrices": [[r["x"] for r in rows]], "rows": {
+        "sample_ids": ids, "targets": [[r["y"] for r in rows]], "target_names": ["y"],
+        "groups": [r["independence_group"] for r in rows], "folds": folds["folds"]}})
+    params = {"center_x": True, "scale_x": False, "center_y": True}
+    if method == "models.pls.pls_regression":
+        params["scale_y"] = False
+    params.update({key: {"_or_": values} for key, values in grid.items()})
+    pipeline = [{"model": {"class": "n4m:" + method, "params": params}}]
+    if preprocessing == "snv":
+        pipeline.insert(0, "n4m:preprocessing.scatter.snv")
+    run = nirs4all.command("run", {"run_id": "run:domains", "methods_library": str(library)},
+        {"dataset": data["dataset"], "folds": data["folds"], "pipeline": pipeline,
+         "selection": {"metric": "rmse"}, "random_state": seed, "refit": True})
+    outcome = run["training_outcome"]
+    bundle = outcome["execution_bundle"]
+    selection = bundle["selections"]["selection:rmse"]
+    # Core can rank the surviving variants. This protocol requires the entire frozen grid.
+    if len(selection["ranked_candidates"]) != math.prod(len(v) for v in grid.values()):
+        raise ValueError("INCOMPLETE_NATIVE_GRID: " + " ".join(outcome["warnings"]))
+
+    train = {"fit_cv:" + f["fold_id"]: set(f["train_sample_ids"]) for f in folds["folds"]}
+    train["refit:full"] = set(ids)
+    observed = set()
+    for entry in outcome["training_influence"]["entries"]:
+        if entry["kind"] in ("model_fit", "transform_fit"):
+            scope = entry["scope_id"]
+            if set(entry["physical_sample_ids"]) != train[scope]:
+                raise ValueError("NATIVE_TRAINING_LINEAGE_MISMATCH")
+            if entry["kind"] == "model_fit":
+                observed.add(scope)
+    if observed != train.keys():
+        raise ValueError("INCOMPLETE_NATIVE_TRAINING_LINEAGE")
+    validation = {(c["candidate_id"], f["fold_id"]): set(f["validation_sample_ids"])
+                  for c in selection["ranked_candidates"] for f in folds["folds"]}
+    actual = {(r["variant_id"], r["fold_id"]): set(r["sample_ids"]) for r in run["results"]["predictions"]
+              if r["partition"] == "val" and r["fold_id"] not in ("avg", "w_avg")}
+    if selection["evaluation_scope"] != "oof" or actual != validation:
+        raise ValueError("NATIVE_VALIDATION_LINEAGE_MISMATCH")
+
+    artifacts = {r["controller_id"]: r["artifact"]["content_fingerprint"] for r in bundle["refit_artifacts"]}
+    hashes = [artifacts["controller:n4m.transformer"]] if preprocessing == "snv" else []
+    hashes.append(artifacts["controller:n4m.regressor"])
+    steps = []
+    for digest in hashes:
+        state = run["states"][digest]
+        if hashlib.sha256(state).hexdigest() != digest:
+            raise ValueError("NATIVE_ARTIFACT_HASH_MISMATCH")
+        steps.append(NativeEstimator.from_n4me(state))
+    return steps, hashes, {"selection_payload_sha256": outcome["outcome_fingerprint"],
+                           "candidate_count": len(selection["ranked_candidates"])}
+
+
 def _inner_fit(rows, library, seed, inner_folds, max_components, scope, residual_factor=None,
                training_intervention=None, family="pls"):
-    import dag_ml
-    from n4m.roles import NativeEstimator
-    from nirs4all_core import methods as native
     if family not in ("pls", "ridge") or family != "pls" and (residual_factor is not None or training_intervention is not None):
         raise ValueError("UNQUALIFIED_ESTIMATOR_OR_TARGET_TRANSFORM_COMBINATION")
-    ids = [r["physical_sample_id"] for r in rows]
-    relations = {"records": [{"observation_id": r["observation_id"], "sample_id": r["physical_sample_id"],
-                              "group_id": r["independence_group"]} for r in rows]}
-    inputs = {"model:compat.0.x": {"sample_ids": ids, "x": [r["x"] for r in rows],
-                                  "y": [[r["y"]] for r in rows], "target_names": ["y"]}}
-    envelope = {"schema_version": 1, "schema_fingerprint": fingerprint(["X", len(rows[0]["x"])]),
-                "plan_fingerprint": fingerprint([scope, seed]),
-                "relation_fingerprint": dag_ml.sample_relation_set_fingerprint_json(json.dumps(relations)),
-                "coordinator_relations": relations,
-                "data_content_fingerprint": fingerprint([[r["physical_sample_id"], r["x"]] for r in rows]),
-                "target_content_fingerprint": fingerprint([[r["physical_sample_id"], r["y"]] for r in rows])}
     folds = group_folds(rows, inner_folds, seed, scope)
-    dsl = {"id": "domains-sanity", "pipeline": [{"model": "n4m:models.pls.pls_regression",
-        "params": {"method_id": "models.pls.pls_regression", "n_components": 1,
-                   "center_x": True, "scale_x": False, "center_y": True, "scale_y": False},
-        "generators": [{"kind": "range", "param": "n_components", "start": 1, "stop": max_components, "step": 1}]}],
-        "split_invocation": {"id": "split:inner", "controller_id": None,
-                             "params": {"kind": "group_kfold", "n_splits": inner_folds}, "fold_set": folds},
-        "data_bindings": [{"node_id": "model:compat.0", "input_name": "x", "request_id": "domains-mean-spectra",
-            **{k: envelope[k] for k in ("schema_fingerprint", "plan_fingerprint", "relation_fingerprint")},
-            "output_representation": "tabular_numeric", "feature_set_id": "x", "source_ids": ["X"], "require_relations": True}]}
-    if family == "ridge":
-        # Secondary prespecified family: a single fixed alpha, no outcome-driven
-        # cross-family or hyperparameter choice. Native DAG still owns CV/refit.
-        dsl["pipeline"] = [{"model":"n4m:models.regularized.ridge", "params":{
-            "method_id":"models.regularized.ridge", "alpha":1.0, "center_x":True,
-            "center_y":True, "scale_x":False}}]
     if residual_factor is not None or training_intervention is not None:
-        return _residual_cv(rows, dsl, envelope, folds, residual_factor, training_intervention)
-    payload_json, artifacts = native.run_cv_refit_methods_in_process(
-        json.dumps(dsl), json.dumps(envelope), json.dumps(inputs), str(library), "rmse", refit=True)
-    payload = json.loads(payload_json)
-    records = [r for r in payload["refit_artifacts"] if r["node_id"] == "model:compat.0"]
-    if len(records) != 1:
-        raise RuntimeError("Exactly one selected native PLS artifact is required")
-    artifact = records[0]["artifact"]
-    model = NativeEstimator.from_n4me(bytes(artifacts[artifact["id"]]))
-    # Assert that every inner FIT_CV frame's train population matches its declared scope.
-    expected = {f["fold_id"]: set(f["train_sample_ids"]) for f in folds["folds"]}
-    observed = []
-    for frame in payload["node_results"]:
-        for block in frame.get("predictions", []):
-            if block["partition"] == "train":
-                if set(block["sample_ids"]) != expected[block["fold_id"]]:
-                    raise RuntimeError("Native fit lineage differs from the declared inner training IDs")
-                observed.append(block["fold_id"])
-    if set(observed) != set(expected):
-        raise RuntimeError("Native inner FIT_CV lineage is incomplete")
+        return _residual_cv(rows, folds, seed, max_components, residual_factor, training_intervention)
+    if family == "ridge":
+        method, grid = "models.regularized.ridge", {"alpha": [1.0]}
+    else:
+        method, grid = "models.pls.pls_regression", {"n_components": list(range(1, max_components + 1))}
+    (model,), (digest,), _ = _fit_methods(rows, folds, library, seed, method, grid)
+    inputs = {"model:compat.0.x": {"sample_ids": folds["sample_ids"], "x": [r["x"] for r in rows],
+                                  "y": [[r["y"]] for r in rows], "target_names": ["y"]}}
     parameter = {"n_components":int(model.n_components)} if family == "pls" else {"family":"ridge", "alpha":1.0}
     return model, {"inner_fold_set": folds, **parameter,
-                   "artifact_sha256": artifact["content_fingerprint"],
+                   "artifact_sha256": digest,
                    "input_sha256": fingerprint(inputs), "native_fit_lineage_verified": True}
 
 
@@ -229,7 +246,7 @@ class _ZeroResidual:
         return np.zeros((len(x), 1))  # output buffer only; no numerical fit
 
 
-def _residual_cv(rows, dsl, envelope, folds, factor, training_intervention=None):
+def _residual_cv(rows, folds, seed, max_components, factor, training_intervention=None):
     """DAG scheduler/SELECT/REFIT, with Methods fitting in a scope-bound callback.
 
     The callback-free API accepts one static Y buffer. Its public callback twin
@@ -238,13 +255,24 @@ def _residual_cv(rows, dsl, envelope, folds, factor, training_intervention=None)
     import dag_ml
     from dag_ml import _dag_ml as native
     from n4m.roles import PLSRegression, NativeEstimator
-    import copy
-    dsl = copy.deepcopy(dsl)
-    controller = "controller:domains.residual_pls"
-    if training_intervention is not None:
-        controller = "controller:domains.training_intervention_pls"
-    dsl["pipeline"][0]["model"] = "domains:residual_pls"
-    dsl["pipeline"][0]["metadata"] = {"controller_id": controller}
+    relations = {"records": [{"observation_id": r["observation_id"], "sample_id": r["physical_sample_id"],
+                              "group_id": r["independence_group"]} for r in rows]}
+    envelope = {"schema_version": 1, "schema_fingerprint": fingerprint(["X", len(rows[0]["x"])]),
+                "plan_fingerprint": fingerprint([folds["id"], seed]),
+                "relation_fingerprint": dag_ml.sample_relation_set_fingerprint_json(json.dumps(relations)),
+                "coordinator_relations": relations,
+                "data_content_fingerprint": fingerprint([[r["physical_sample_id"], r["x"]] for r in rows]),
+                "target_content_fingerprint": fingerprint([[r["physical_sample_id"], r["y"]] for r in rows])}
+    controller = "controller:domains.residual_pls" if training_intervention is None else "controller:domains.training_intervention_pls"
+    dsl = {"id": "domains-sanity", "pipeline": [{"model": "domains:residual_pls", "metadata": {"controller_id": controller},
+        "params": {"method_id": "models.pls.pls_regression", "n_components": 1,
+                   "center_x": True, "scale_x": False, "center_y": True, "scale_y": False},
+        "generators": [{"kind": "range", "param": "n_components", "start": 1, "stop": max_components, "step": 1}]}],
+        "split_invocation": {"id": "split:inner", "controller_id": None,
+                             "params": {"kind": "group_kfold", "n_splits": len(folds["folds"])}, "fold_set": folds},
+        "data_bindings": [{"node_id": "model:compat.0", "input_name": "x", "request_id": "domains-mean-spectra",
+            **{k: envelope[k] for k in ("schema_fingerprint", "plan_fingerprint", "relation_fingerprint")},
+            "output_representation": "tabular_numeric", "feature_set_id": "x", "source_ids": ["X"], "require_relations": True}]}
     graph = dag_ml.compile_pipeline_dsl_artifact(dsl).graph.to_dict()
     node = next(n for n in graph["nodes"] if n["kind"] == "model")
     manifest = {"controller_id": controller, "controller_version": "0.1.0-alpha.6",

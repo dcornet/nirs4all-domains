@@ -47,7 +47,7 @@ def run_design(task,frozen,design,spec,library,transfer=None):
     for fold in folds['outer']['folds']:
         train=[by_id[s] for s in fold['train_sample_ids']];valid=[by_id[s] for s in fold['validation_sample_ids']]
         try:
-            fitted,trace=inner_fit(train,folds['inner'][fold['fold_id']],spec,library)
+            fitted,trace=inner_fit(train,folds['inner'][fold['fold_id']],spec,library,seed=int(design))
             pred=fitted.predict([r['x'] for r in valid]).reshape(-1).tolist()
             cross_ids=[r['physical_sample_id'] for r in valid if transfer is not None and r['physical_sample_id'] in transfer]
             cross=dict(zip(cross_ids,fitted.predict([transfer[s] for s in cross_ids]).reshape(-1).tolist(),strict=True)) if cross_ids else {}
