@@ -366,6 +366,10 @@ def _residual_cv(rows, folds, seed, max_components, factor, training_interventio
         raise RuntimeError("Exactly one DAG-selected residual REFIT artifact required")
     artifact, refit = next(iter(refits.values()))
     model = _ZeroResidual() if refit["fit_kind"]=="exact_zero_training_residual_no_pls_fit" else NativeEstimator.from_n4me(artifact)
+    # Elapsed time is run telemetry. Keep task identities, scores and fitted lineage in the digest.
+    for records in (payload["node_timings"], payload["variant_records"]):
+        for record in records:
+            record.pop("elapsed_ns", None)
     evidence = {"inner_fold_set": folds, "n_components": int(model.n_components),
                    "artifact_sha256": refit["artifact_sha256"], "native_fit_lineage_verified": True,
                    "residual_fit_events": sorted(events, key=lambda e:(e["phase"],e["fold_id"] or "",e["n_components"])),
