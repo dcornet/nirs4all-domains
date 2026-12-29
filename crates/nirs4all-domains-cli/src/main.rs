@@ -420,7 +420,7 @@ fn run() -> Result<u8, String> {
         }
         Action::Schema { out } => {
             std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
-            for (name, schema) in [
+            for (name, mut schema) in [
                 ("task.v1.schema.json", schemars::schema_for!(Task)),
                 (
                     "x-profile-input.v1.schema.json",
@@ -440,6 +440,13 @@ fn run() -> Result<u8, String> {
                     schemars::schema_for!(StructureReport),
                 ),
             ] {
+                // Core enables serde_json's preserve_order feature. Keep published schema bytes stable.
+                if let Some(object) = schema.as_object_mut() {
+                    object.sort_keys();
+                    object
+                        .values_mut()
+                        .for_each(serde_json::Value::sort_all_objects);
+                }
                 std::fs::write(
                     out.join(name),
                     serde_json::to_vec_pretty(&schema).map_err(|e| e.to_string())?,
