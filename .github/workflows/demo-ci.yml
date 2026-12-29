@@ -64,6 +64,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git diff --exit-code -- demo/public/examples
       - run: cargo fmt --all --check
+      - name: Run the native references with the browser Methods cohort
+        run: cargo test --locked -p nirs4all-domains --test browser_support_native --test preprocessing_methods_native -- --ignored
       - run: cargo test --locked -p nirs4all-domains --no-default-features --test browser
       - run: cargo test --locked -p nirs4all-domains --no-default-features --test browser_preprocessing
       - run: cargo clippy --locked -p nirs4all-domains --target wasm32-unknown-unknown --no-default-features --features browser-wasm -- -D warnings
