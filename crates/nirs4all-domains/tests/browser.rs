@@ -1,6 +1,6 @@
 //! Analytical orchestration fixtures, not a second numerical backend.
+use browser_preflight::*;
 use nirs4all_domains::browser::{self, BrowserRequest, PredictionIntent};
-use nirs4all_preflight::*;
 use std::cell::Cell;
 
 #[derive(Clone, Copy)]
@@ -211,7 +211,10 @@ fn analytical_full_population_and_pure_intent() {
         .unwrap()
         .replace("1.0", "1")
         .replace("0.0", "0");
-    let transported = serde_json::from_str(&transported).unwrap();
+    let mut transported: serde_json::Value = serde_json::from_str(&transported).unwrap();
+    // WASM serializes object keys in sorted order even when a native dependency
+    // enables serde_json preserve_order. Reordering keys must preserve the evidence.
+    transported.sort_all_objects();
     assert!(browser::interpret(&transported, PredictionIntent::Study).is_ok());
 }
 #[test]

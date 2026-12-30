@@ -1,6 +1,6 @@
 //! Train-fitted transport and interpretation. All numerical work belongs to Methods.
 use crate::{browser, browser_scoped as scoped, hash};
-use nirs4all_preflight::ProviderError;
+use browser_preflight::ProviderError;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -56,6 +56,12 @@ fn required_nullable<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
 }
 fn fingerprint(v: &impl Serialize) -> String {
     hash(&serde_json::to_vec(v).expect("validated serializable protocol evidence"))
+}
+// The browser uses sorted JSON keys. Native dependency features can enable
+// preserve_order, so sort nested objects explicitly for the shared fingerprints.
+fn json_fingerprint(value: &mut Value) -> String {
+    value.sort_all_objects();
+    fingerprint(value)
 }
 fn unavailable(reason: impl Into<String>) -> Value {
     json!({"status":"unavailable","reason":reason.into(),"value":null})
@@ -152,12 +158,12 @@ impl<P: SupportProvider> Calls<'_, P> {
     fn invoke(
         &mut self,
         operation: &str,
-        payload: Value,
+        mut payload: Value,
         row_keys: &[String],
     ) -> Result<Value, String> {
         let result = self.provider.execute(operation, &payload);
         self.records.push(
-            json!({"operation":operation,"row_keys":row_keys,"request_sha256":fingerprint(&payload),
+            json!({"operation":operation,"row_keys":row_keys,"request_sha256":json_fingerprint(&mut payload),
             "provider_success":result.is_ok()}),
         );
         let value = result.map_err(|e| e.reason)?;
@@ -287,12 +293,13 @@ fn projection<P: SupportProvider>(
             return Err("TEST_TRANSFORM_CHANGED_FITTED_STATE".into());
         }
         let test_scores = scores(&projected, test.len(), Some(width))?;
+        let mut fit_identity = json!({"dataset":r.scope.dataset,"axis":r.scope.x.as_ref().unwrap().axis,
+                "axis_unit":r.scope.x.as_ref().unwrap().axis_unit,"fit_keys":r.scope.reference_keys,"train":train,
+                "n_components":k,"provider":calls.provider.version()});
         Ok(
             json!({"train_scores":train_scores,"test_scores":test_scores,"components":width,"display_components":display,
             "component_summaries":summaries,"fit_state_sha256":hash(&state),"fitted_state_unchanged":true,
-            "fit_identity_sha256":fingerprint(&json!({"dataset":r.scope.dataset,"axis":r.scope.x.as_ref().unwrap().axis,
-                "axis_unit":r.scope.x.as_ref().unwrap().axis_unit,"fit_keys":r.scope.reference_keys,"train":train,
-                "n_components":k,"provider":calls.provider.version()})),
+            "fit_identity_sha256":json_fingerprint(&mut fit_identity),
             "reference_variance":unavailable("FLEXIBLE_PCA_PUBLIC_STATE_HAS_NO_EIGENVALUES"),
             "numerical_rank":unavailable("FLEXIBLE_PCA_PUBLIC_STATE_HAS_NO_RANK_RESOLUTION"),
             "basis":"Methods FlexiblePCA centered, unscaled; independent from F4.1 preflightPca and PCA monitor"}),
@@ -595,6 +602,6 @@ pub fn analyze(r: &SupportRequest, provider: &impl SupportProvider) -> Result<Va
             "Raw neighbors remain an independent F4.0 operation; no universal support threshold is introduced",
             "FlexiblePCA publishes no eigenvalues or numerical-rank resolution; tiny nonzero score dispersion may be numerical",
             "No raw X/Y, serialized model state or observation-level M values are exported"]});
-    result["evidence_sha256"] = json!(fingerprint(&result));
+    result["evidence_sha256"] = json!(json_fingerprint(&mut result));
     Ok(result)
 }

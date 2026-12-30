@@ -1,7 +1,7 @@
 //! WASM transport only. The provider runs synchronously in the same worker.
 use crate::browser::{self, PredictionIntent};
+use browser_preflight::*;
 use js_sys::Function;
-use nirs4all_preflight::*;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 

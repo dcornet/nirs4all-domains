@@ -1,7 +1,7 @@
 //! Transport/access adversaries only. Fixed owner-shaped replies are not numerical qualification.
 //! Real numerical expectations execute separately through published native/WASM Methods.
+use browser_preflight::*;
 use nirs4all_domains::{browser, browser_factor as factor};
-use nirs4all_preflight::*;
 use serde_json::{json, Value};
 use std::cell::RefCell;
 

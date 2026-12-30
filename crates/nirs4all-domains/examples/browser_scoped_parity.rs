@@ -1,7 +1,7 @@
 //! Replay the public synthetic scoped wire fixtures through the native owner.
 //! This example contains no numerical kernel or alternative scientific oracle.
+use browser_preflight::native::NativeMethodsProvider;
 use nirs4all_domains::{browser_scoped, hash};
-use nirs4all_preflight::native::NativeMethodsProvider;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, env, fs};
@@ -52,7 +52,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "schema_version":1,"protocol_version":"domains.browser_scoped_parity.v1",
             "backend":"native","fixture_file_sha256":hash(&bytes),
             "source_content_sha256":fixtures.source_content_sha256,
-            "provider_contract":"nirs4all_preflight::native::NativeMethodsProvider",
+            "provider_contract":"browser_preflight::native::NativeMethodsProvider",
             "synthetic_operation_count":reports.len(),"reports":reports,
             "new_real_scientific_fits":0
         }))?

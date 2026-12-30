@@ -1,6 +1,6 @@
 //! Owner-shaped stubs qualify access/lifecycle only; actual numerical oracles run separately.
+use browser_preflight::ProviderError;
 use nirs4all_domains::browser_support::{self as support, SupportProvider, SupportRequest};
-use nirs4all_preflight::ProviderError;
 use serde_json::{json, Value};
 use std::cell::RefCell;
 

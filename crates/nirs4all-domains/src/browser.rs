@@ -1,7 +1,7 @@
 //! Bounded, X-only browser protocol. All numerical kernels are public Preflight providers.
 //! This additive transport does not replay or replace historical Domains protocols.
 use crate::hash;
-use nirs4all_preflight::{
+use browser_preflight::{
     ClusterSelection, HdbscanRequest, MethodsProvider, NearestNeighborsRequest, PcaRequest,
     ProviderError, ProviderErrorKind, SummaryRequest,
 };
@@ -119,7 +119,7 @@ fn evidence_hash(scope: &Value, metrics: &Value) -> Result<String, String> {
             Value::Object(items) => json!({"object":items
                     .iter()
                     .map(|(key, value)| Ok((key.clone(), canonical(value)?)))
-                    .collect::<Result<serde_json::Map<String,Value>, String>>()?}),
+                    .collect::<Result<BTreeMap<String,Value>, String>>()?}),
             value => json!({"scalar":value}),
         })
     }

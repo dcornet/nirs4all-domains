@@ -7,7 +7,7 @@
   "packages": [
     {
       "name": "@nirs4all/domains",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "license": "CECILL-2.1 OR AGPL-3.0-or-later",
       "resolved": "file:../bindings/wasm",
       "integrity": null,

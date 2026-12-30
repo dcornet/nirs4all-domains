@@ -34,8 +34,8 @@ See [the scientific contract](../../docs/browser/F4_2_SCIENTIFIC_PROTOCOL.md).
 ## Existing binding and numerical ownership
 
 This private, additive demo binding builds the existing Domains library as a
-WASM cdylib. It adds no third Rust crate and consumes the public Preflight0.3.0
-provider contract with the published Methods1.5.1 / ABI2.24 WASM kernels.
+WASM cdylib. It adds no third Rust crate and selects the Preflight 0.3
+provider contract with the published Methods 1.5.1 / ABI 2.24 WASM kernels.
 This integration has separate [qualification limits](../../docs/RELEASE_METHODS_1_5.md);
 old evidence does not certify the current build.
 It does not load a native shared library, DAG, Python or a numerical fallback.
@@ -44,8 +44,8 @@ From this directory, `npm run build:native` runs wasm-pack against the existing
 crate with `--no-default-features --features browser-wasm`. A wasm32 target and
 wasm-pack must already be installed. The generated `native/` directory is a build
 artifact. Commit the workspace Cargo.lock; build on an authorized runner with
-locked dependencies. Package version stays aligned with Rust alpha.17; this
-private demo is not a new published scientific release.
+locked dependencies. The private package version follows the Rust workspace. The browser
+qualification gates apply to each rebuilt package.
 
 ```js
 import { createDomainsRuntime } from '@nirs4all/domains';

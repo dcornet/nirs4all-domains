@@ -1,9 +1,9 @@
 //! Protocol spies inspect actual payloads; they are not numerical oracles.
+use browser_preflight::ProviderError;
 use nirs4all_domains::{
     browser_preprocessing::{self as protocol, SensitivityRequest},
     browser_support::SupportProvider,
 };
-use nirs4all_preflight::ProviderError;
 use serde_json::{json, Value};
 use std::cell::RefCell;
 

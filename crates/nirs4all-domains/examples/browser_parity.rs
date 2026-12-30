@@ -1,6 +1,6 @@
 //! Synthetic native/WASM protocol parity. No scientific kernel is implemented here.
+use browser_preflight::native::NativeMethodsProvider;
 use nirs4all_domains::{browser, hash};
-use nirs4all_preflight::native::NativeMethodsProvider;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, env, fs};

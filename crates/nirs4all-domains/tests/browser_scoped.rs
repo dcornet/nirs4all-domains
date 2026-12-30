@@ -1,7 +1,7 @@
 //! Synthetic access/orchestration adversaries. Provider stubs test transport,
 //! not numerical accuracy; no numerical algorithm is implemented as an oracle.
+use browser_preflight::*;
 use nirs4all_domains::browser_scoped::{self as scoped, ScopedRequest};
-use nirs4all_preflight::*;
 use serde_json::{json, Value};
 use std::cell::RefCell;
 

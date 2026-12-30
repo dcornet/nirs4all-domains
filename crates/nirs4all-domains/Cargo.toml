@@ -12,7 +12,7 @@ crate-type = ["rlib", "cdylib"]
 
 [features]
 default = ["native"]
-native = ["dep:libloading", "dep:rand", "dep:rand_chacha"]
+native = ["dep:nirs4all-preflight", "dep:libloading", "dep:rand", "dep:rand_chacha"]
 browser-wasm = ["dep:wasm-bindgen", "dep:js-sys"]
 
 [dependencies]
@@ -22,9 +22,10 @@ serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
 sha2.workspace = true
-nirs4all-preflight.workspace = true
+browser-preflight.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+nirs4all-preflight = { workspace = true, optional = true }
 libloading = { version = "0.8", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]

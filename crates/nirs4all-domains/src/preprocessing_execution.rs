@@ -3,7 +3,7 @@ use crate::{
     browser_support::SupportProvider, factor_methods::FactorMethods,
     preprocessing_methods::PreprocessingMethods, support_methods::SupportMethods,
 };
-use nirs4all_preflight::{native::NativeMethodsProvider, MethodsProvider, ProviderError};
+use browser_preflight::{native::NativeMethodsProvider, MethodsProvider, ProviderError};
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{json, Value};
 use std::{cell::Cell, path::Path};

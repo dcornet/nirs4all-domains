@@ -2,7 +2,7 @@
 use crate::{
     browser, browser_factor as factor, browser_scoped as scoped, browser_support as support, hash,
 };
-use nirs4all_preflight::*;
+use browser_preflight::*;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{

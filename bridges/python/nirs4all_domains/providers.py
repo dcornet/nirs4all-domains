@@ -9,7 +9,7 @@ import hashlib
 from importlib.metadata import version
 from pathlib import Path
 
-QUALIFIED_NATIVE = {"dag-ml": "0.13.0", "nirs4all-core": "0.11.0", "nirs4all-methods": "1.11.0"}
+QUALIFIED_NATIVE = {"dag-ml": "0.13.0", "nirs4all-core": "0.11.1", "nirs4all-methods": "1.11.0"}
 
 
 def native_qualified():

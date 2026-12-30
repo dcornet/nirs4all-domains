@@ -2,8 +2,8 @@
 
 The [F3 technical review](../docs/technical/F3_RELEASE_REPORT.md) records historical
 dependency choices, verified published-WASM loading, worker ownership, bounded
-performance measurements and actual CI evidence. The current release integration
-selects Preflight0.3.0 and Methods1.5.1/ABI2.24, with its separate
+performance measurements and actual CI evidence. The 0.3.0 candidate
+selects Preflight 0.3 and retains Methods 1.5.1 / ABI 2.24, with its separate
 [qualification limits](../docs/RELEASE_METHODS_1_5.md). Clean installs use the exact checked-in lockfiles;
 existing local node_modules from an older cohort must be replaced with `npm ci`.
 
@@ -45,7 +45,7 @@ npm run preview
 `@nirs4all/domains` from `../bindings/wasm`, `@nirs4all/io-wasm@0.2.14`,
 `@nirs4all/formats-wasm@0.3.1`, `nirs4all-ui@0.2.5`, and React 19.2.3.
 The local WASM package depends on `@nirs4all/methods@1.5.1`; its provider
-contract comes through Preflight0.3.0 / Methods ABI2.24. `npm ci` does not
+contract comes through Preflight 0.3 / Methods ABI 2.24. `npm ci` does not
 build Rust WASM: generate `native/` first. A clean checkout needs the Rust
 target, wasm-pack and npm registry access before a complete browser build.
 

@@ -1,6 +1,6 @@
 # Integration, dependencies and obstacles
 
-The Python bridge moves to Methods 1.11.0 / ABI 2.32, DAG-ML 0.13.0, Core 0.11.0
+The Python bridge moves to Methods 1.11.0 / ABI 2.32, DAG-ML 0.13.0, Core 0.11.1
 and Datasets 0.5.0. New fits require these exact versions of Methods, DAG-ML and
 Core. The predictive extra accepts `nirs4all-methods>=1.11,<1.12`,
 `dag-ml>=0.13,<0.14` and `nirs4all>=1.11,<1.12`, with sklearn 1.7.2.
@@ -16,11 +16,46 @@ for persistence, lambda and stability. This qualifies the pair for the Python
 multiscale descriptor. Browser qualification remains separate.
 
 Datasets remains an optional `>=0.5,<0.6` extra; the metadata-only inventory admits
-only 0.3.11, 0.3.22 and 0.5.0. This was checked with local builds before the
-publication. The update to `ci/python-constraints.txt` waits for the published packages.
-The published 0.2.0 bridge keeps Methods 1.5.1. The concurrent F4.3 browser retains its own Methods1.5.1 admission matrix
-and explicitly unresolved strict numerical parity outcomes. See the [0.2.0 qualification](RELEASE_METHODS_1_5.md) for
-executed candidate evidence and publication limits.
+only 0.3.11, 0.3.22 and 0.5.0. The file `ci/python-constraints.txt` pins the
+published packages for the native tests.
+The native protocol uses Preflight 0.4 through `nirs4all-preflight`.
+Its native library loader requires Methods ABI 2.32. The F4.3 browser and the
+native reference programs for that browser both use Preflight 0.3 with Methods
+1.5.1 / ABI 2.24 via `browser-preflight`. Cargo selects the dependencies at build time. The WASM build
+with `--no-default-features --features browser-wasm` excludes Preflight 0.4.
+
+The published 0.2.0 bridge keeps Methods 1.5.1. See the [0.2.0 qualification](RELEASE_METHODS_1_5.md)
+for the previous native results and the unresolved strict browser comparisons.
+
+## Domains 0.3.0 native source qualification
+
+Use Rust 1.89 or later and the committed Cargo lock. In a Python 3.11
+environment, install the exact native combination before fitting.
+
+```sh
+python -m pip install -c ci/python-constraints.txt nirs4all-methods './bridges/python[test,datasets,predictive]'
+python -m pip check
+```
+
+The [native CI](../.github/workflows/ci.yml) supplies the reference
+libraries, native paths, test commands and registry checks. The local Linux
+run passed the locked Rust tests, including the native Methods checks,
+541 Python integration tests and the schema drift check. Example reports
+retain their declared partial results. The historical FastAOM models remain
+unavailable for new fits.
+
+The browser uses a separate environment. With the new dependency graph,
+Rust and WASM could iterate over the same object in different key orders.
+Evidence hashes now use sorted object keys while retaining array order.
+The frozen native transport sources and historical fixtures remain unchanged.
+
+On Linux the browser comparisons passed for four base fixtures, six scoped
+tests, 22 factor cases and 27 support cases. Strict F4.3 preprocessing
+integrity passed and numerical parity failed. All seven mismatches in
+1,045,533 comparisons matched the [prior Ubuntu run](https://github.com/dcornet/nirs4all-domains/actions/runs/44753856604).
+The comparison covered 35 computed requests and 20 pre-provider refusals.
+No tolerance or scientific reference changed. The browser remains outside
+this native source qualification.
 
 ## Historical integration notes
 

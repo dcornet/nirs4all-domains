@@ -2,7 +2,7 @@
 use crate::browser;
 use crate::browser_scoped::{Access, Dataset, Evidence, ManifestRow, MetadataKind, PartitionRole};
 use crate::hash;
-use nirs4all_preflight::{ProviderError, ProviderErrorKind};
+use browser_preflight::{ProviderError, ProviderErrorKind};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -425,6 +425,8 @@ pub fn validate(r: &FactorRequest) -> Result<(), String> {
                 .ok_or("INVALID_PCA_FIT_RECEIPT")?
                 .remove("receipt_sha256")
                 .ok_or("MISSING_PCA_FIT_RECEIPT_HASH")?;
+            // The unsigned scoped receipt has a canonical, recursively sorted key order.
+            unsigned.sort_all_objects();
             let op = if r.population == Population::Train {
                 "train_structure"
             } else {

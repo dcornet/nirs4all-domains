@@ -1,14 +1,10 @@
 # nirs4all-domains
 
-The 0.2.0 browser consumer uses the published Methods 1.5.1 / ABI 2.24 cohort
-under a [separate admission contract](docs/browser/F4_3_PROVIDER_ADMISSION_1_5_1.md).
-The native Rust and Python qualification is separate from the browser consumer.
-The browser Methods 1.5.1 cohort remains **unqualified**: functional/export and
-individual WASM checks pass, but the required strict F4.3 native/WASM parity
-gate fails 7 Ubuntu and 4 Windows fields, exactly as on the accepted prior Main.
-Historical 1.3.13 evidence and its qualification remain separate. No numerical
-reference, comparator or tolerance was changed to hide those failures. See the
-[current qualification record](docs/RELEASE_METHODS_1_5.md).
+Domains 0.3.0 selects a [native Rust and Python profile](docs/INTEGRATION.md).
+The F4.3 browser retains [Methods 1.5.1 / ABI 2.24](docs/browser/F4_3_PROVIDER_ADMISSION_1_5_1.md)
+and remains **unqualified**. The Linux replay reproduced the seven numerical
+mismatches from the [previous release](docs/RELEASE_METHODS_1_5.md). The four
+Windows mismatches were recorded in that earlier qualification.
 
 F4.2 adds an explicit **train-fitted PCA / test projection** operation and a
 separate indexed-fold T²/Q monitor. Import and review train/test partitions,
@@ -26,8 +22,8 @@ than borrowed from another PCA. See the [protocol](docs/browser/F4_2_SCIENTIFIC_
 [user guide](docs/browser/F4_2_USER_GUIDE.md), [fit/transform contract](docs/browser/F4_2_FIT_TRANSFORM_CONTRACT.md)
 and [qualification record](docs/browser/F4_2_VALIDATION.md).
 
-The next Python bridge uses Methods 1.11, DAG-ML 0.13, Core 0.11 and Datasets 0.5
-(see [integration](docs/INTEGRATION.md)). The Python 0.2.0 release selects Methods 1.5.1 / ABI 2.24,
+The 0.3.0 Python bridge uses Methods 1.11, DAG-ML 0.13, Core 0.11 and Datasets 0.5
+(see [integration](docs/INTEGRATION.md)). The previous 0.2.0 source profile selected Methods 1.5.1 / ABI 2.24,
 DAG-ML 0.5.0, SDK 1.6.0 and Datasets 0.3.22. Its prior installed-provider
 qualification and current integration limits are recorded in the
 [release qualification](docs/RELEASE_METHODS_1_5.md). Browser F4.3 keeps its own
@@ -321,7 +317,7 @@ this separation. [Architecture](docs/ARCHITECTURE.md), [protocols](docs/SCIENTIF
 [validation](docs/VALIDATION.md) and [storage/reproducibility](docs/STORAGE_AND_REPRODUCIBILITY.md)
 describe actual interfaces and evidence. [Upstream alignment v1](docs/RELEASE_UPSTREAM_ALIGNMENT_V1.md)
 records the historical Preflight0.1.6 / Methods1.3.13 / DAG-ML0.3.44 providers.
-The [current integration](docs/RELEASE_METHODS_1_5.md) separately records
+The [0.2.0 integration](docs/RELEASE_METHODS_1_5.md) separately records
 Preflight 0.3 / Methods 1.5.1 / DAG-ML0.5 and its qualification limits.
 
 The [prospective 2026-11-17 storage policy](docs/technical/STORAGE_POLICY_50GB.md)

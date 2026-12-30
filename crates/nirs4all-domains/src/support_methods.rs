@@ -1,8 +1,8 @@
 //! Owning F4.2 transport to public Methods 1.3.13 / ABI 2.20; no numerical kernels.
 //! ABI declarations follow estimator.h, n4m.h and metrics.h at fa8ff57603ec23bce95f73d52170285e8f3e2861.
 use crate::browser_support::{SupportProvider, STATE_BYTES};
+use browser_preflight::ProviderError;
 use libloading::Library;
-use nirs4all_preflight::ProviderError;
 use serde_json::{json, Value};
 use std::{
     cell::RefCell,

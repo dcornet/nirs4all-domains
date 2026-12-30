@@ -1,7 +1,7 @@
 //! F4.0 value-projected operations. Domains assembles documentary evidence;
 //! public Methods and Preflight retain numerical and intrinsic ownership.
 use crate::{browser, hash};
-use nirs4all_preflight::*;
+use browser_preflight::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -685,7 +685,7 @@ fn exact_audit(r: &ScopedRequest) -> Result<(Value, Value), String> {
             .map_err(|e| format!("PREFLIGHT_INPUT_CONTRACT:{e}"))?;
     // This provider is intentionally independent of the browser callback. Even
     // incidental upstream diagnostic attempts cannot perform a numerical fit.
-    let report = nirs4all_preflight::analyze(&input, &UnavailableMethodsProvider);
+    let report = browser_preflight::analyze(&input, &UnavailableMethodsProvider);
     let metrics: Vec<_> = report
         .metrics
         .iter()
@@ -700,7 +700,7 @@ fn exact_audit(r: &ScopedRequest) -> Result<(Value, Value), String> {
             )
         })
         .collect();
-    let execution = json!({"provider":format!("nirs4all-preflight@{}::analyze", nirs4all_preflight::ENGINE_VERSION),
+    let execution = json!({"provider":format!("nirs4all-preflight@{}::analyze", browser_preflight::ENGINE_VERSION),
         "operation":"integrity_audit","request_sha256":digest(&wire),"status":if report.validation.valid {"computed"} else {"error"},
         "reason":if report.validation.valid {Value::Null} else {json!("PREFLIGHT_INPUT_VALIDATION_FAILED")},
         "numerical_provider":"UnavailableMethodsProvider","numerical_fit_possible":false,
@@ -823,6 +823,8 @@ pub fn analyze(r: &ScopedRequest, provider: &impl MethodsProvider) -> Result<Val
         result["receipt"]["noncomputed_evidence"] = evidence;
         result["value"] = Value::Null;
     }
+    // Match the sorted WASM encoding when native dependencies enable preserve_order.
+    result["receipt"].sort_all_objects();
     result["receipt"]["receipt_sha256"] = json!(digest(&result["receipt"]));
     Ok(result)
 }

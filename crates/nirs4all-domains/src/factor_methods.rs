@@ -1,7 +1,7 @@
 //! Independent owning transport for the F4.1 public Methods ABI 2.20 kernels.
 //! Historical native adapters and numerical algorithms remain unchanged.
+use browser_preflight::ProviderError;
 use libloading::Library;
-use nirs4all_preflight::ProviderError;
 use std::{
     ffi::{c_char, c_void, CStr},
     marker::PhantomData,
@@ -146,8 +146,8 @@ impl crate::browser_factor::FactorProvider for FactorMethods {
         &self,
         operation: &str,
         request: &serde_json::Value,
-    ) -> Result<serde_json::Value, nirs4all_preflight::ProviderError> {
-        use nirs4all_preflight::ProviderError;
+    ) -> Result<serde_json::Value, browser_preflight::ProviderError> {
+        use browser_preflight::ProviderError;
         use serde_json::{json, Value};
         let invalid = || ProviderError::internal("INVALID_FACTOR_PROVIDER_REQUEST");
         let symbol_error =
