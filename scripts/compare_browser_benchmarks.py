@@ -197,7 +197,7 @@ def compare(a, b, *, provider_transition=None):
             for sample, version in zip((left, right), provider_transition):
                 assert sample["rank_one"]["metrics"]["pca"]["value"]["backend_version"] == version
             assert bound_metrics(left["rank_one"]["metrics"], provider_transition[0]) == bound_metrics(right["rank_one"]["metrics"], provider_transition[1]), "CSV scientific values changed"
-            assert bound_live(left["live"], provider_transition[0], "0.1.0-alpha.17") == bound_live(right["live"], provider_transition[1], "0.2.0"), "Matched synthetic report scientific values changed"
+            assert bound_live(left["live"], provider_transition[0], "0.1.0-alpha.17") == bound_live(right["live"], provider_transition[1], "0.3.0"), "Matched synthetic report scientific values changed"
         verified.append({"before": original, "after": reviewed})
         loaded.append({"before": verify_loading(a, left, before=True), "after": verify_loading(b, right, before=False)})
     # Repeated same-source runs must remain exact, not merely match each other

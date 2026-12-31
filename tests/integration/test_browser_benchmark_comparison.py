@@ -162,7 +162,7 @@ class ProviderTransitionTests(unittest.TestCase):
 
     def pair(self):
         pair = [receipt(before=True), receipt(scoped=True, automatic=True)]
-        for record, version, engine in zip(pair, self.transition, ("0.1.0-alpha.17", "0.2.0")):
+        for record, version, engine in zip(pair, self.transition, ("0.1.0-alpha.17", "0.3.0")):
             for sample in record["samples"]:
                 sample["rank_one"]["metrics"]["pca"]["value"]["backend_version"] = version
                 report = sample["live"]["scientific_report"]
@@ -225,7 +225,7 @@ class ProviderTransitionTests(unittest.TestCase):
             pair = self.pair()
             report = pair[1]["samples"][0]["live"]["scientific_report"]
             if field == "engine":
-                report["engine_version"] = "0.3.0"
+                report["engine_version"] = "0.2.0"
             else:
                 report["capabilities"][0]["reason"] += "; new scientific meaning"
             with self.assertRaises(AssertionError):
